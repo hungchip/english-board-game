@@ -31,6 +31,7 @@ const TYPE_INFO: Record<QuestionType, { icon: string; label: string }> = {
   reorder: { icon: "🧩", label: "Sắp xếp thành câu" },
   listening: { icon: "🎧", label: "Nghe" },
   picture: { icon: "🖼️", label: "Nhìn hình đoán từ" },
+  rewrite: { icon: "✍️", label: "Viết lại câu" },
 };
 
 function Header({ question, player, steps }: { question: Question; player: Player; steps: number }) {
@@ -68,12 +69,19 @@ function useCountdown(startedAt: number | null): number | null {
 
 function Prompt({ question }: { question: Question }) {
   if (question.type === "fill_blank") {
-    const [before, after] = question.prompt.split("___");
+    const parts = question.prompt.split("___");
     return (
       <p className="text-xl font-semibold">
-        {before}
-        <span className="mx-1 inline-block min-w-16 border-b-2 border-orange-400" />
-        {after}
+        {parts.map((part, i) => (
+          <span key={i}>
+            {i > 0 && (
+              <span className="mx-1 inline-block min-w-16 border-b-2 border-orange-400 text-center text-sm text-orange-500">
+                {parts.length > 2 ? i : ""}
+              </span>
+            )}
+            {part}
+          </span>
+        ))}
       </p>
     );
   }
@@ -98,6 +106,7 @@ export function QuestionView({
   onSubmit: (result: AnswerResult) => void;
 }) {
   const auto = isAutoGraded(question);
+  const blankCount = question.type === "fill_blank" ? question.prompt.split("___").length - 1 : 0;
   const [text, setText] = useState("");
   const [order, setOrder] = useState<number[]>([]);
   const [revealed, setRevealed] = useState(false);
@@ -205,7 +214,9 @@ export function QuestionView({
             value={text}
             disabled={revealed}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Nhập câu trả lời…"
+            placeholder={
+              blankCount > 1 ? `Nhập ${blankCount} đáp án theo thứ tự, cách nhau bởi dấu /` : "Nhập câu trả lời…"
+            }
           />
         )}
 

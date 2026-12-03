@@ -39,6 +39,12 @@ describe("pickQuestion", () => {
     expect(question.id).toBe("c1");
   });
 
+  it("lọc theo trình độ đã chọn; tổ hợp rỗng thì nới bỏ lọc trình độ", () => {
+    expect(pickQuestion(bank, { topics: [], levels: ["C1"], used: [], band: ["A1", "A2"] }, zero).question.id).toBe("c1");
+    // Chủ đề "health" không có câu A1 → bỏ lọc trình độ, vẫn trong chủ đề.
+    expect(pickQuestion(bank, { topics: ["health"], levels: ["A1"], used: [], band: ["A1", "A2"] }, zero).question.id).toBe("c1");
+  });
+
   it("không lặp lại cho tới khi dùng hết", () => {
     let used: string[] = [];
     const seen = new Set<string>();
@@ -66,6 +72,13 @@ describe("grading", () => {
   it("chuẩn hoá hoa thường, khoảng trắng, dấu câu cuối", () => {
     expect(normalizeAnswer("  How MUCH   is this shirt? ")).toBe("how much is this shirt");
     expect(normalizeAnswer("I’m")).toBe("i'm");
+  });
+
+  it("câu nhiều chỗ trống: không phân biệt khoảng trắng quanh dấu /", () => {
+    const multi: Question = { ...q("m", "B1"), prompt: "He ___ tea, but today he ___ coffee.", answers: ["drinks / is drinking"] };
+    expect(gradeAnswer(multi, "drinks/is drinking")).toBe(true);
+    expect(gradeAnswer(multi, " Drinks /  is drinking ")).toBe(true);
+    expect(gradeAnswer(multi, "is drinking / drinks")).toBe(false);
   });
 
   it("chấm theo danh sách đáp án", () => {
@@ -115,11 +128,11 @@ describe("data/questions.json", () => {
 
   it("mỗi chủ đề có câu hỏi", () => {
     const used = new Set(QUESTIONS.map((x) => x.topic));
-    expect(TOPICS.filter((t) => !used.has(t.id)).map((t) => t.id)).toEqual(["travel"]);
+    expect(TOPICS.filter((t) => !used.has(t.id)).map((t) => t.id)).toEqual([]);
   });
 
-  it("phủ đủ 7 dạng bài và 6 trình độ", () => {
-    expect(new Set(QUESTIONS.map((x) => x.type)).size).toBe(7);
+  it("phủ đủ 8 dạng bài và 6 trình độ", () => {
+    expect(new Set(QUESTIONS.map((x) => x.type)).size).toBe(8);
     expect(new Set(QUESTIONS.map((x) => x.level)).size).toBe(6);
   });
 
@@ -128,7 +141,12 @@ describe("data/questions.json", () => {
     // Chỉ cần: đề bài, dạng bài, trình độ, đáp án (+ dữ liệu riêng của từng dạng).
     expect(question.prompt).toBeTruthy();
     expect(TOPICS.map((t) => t.id)).toContain(question.topic);
-    if (question.type === "fill_blank") expect(question.prompt.split("___")).toHaveLength(2);
+    if (question.type === "fill_blank") {
+      // Nhiều chỗ trống: mỗi đáp án ghi đủ các phần, cách nhau bởi " / ".
+      const blanks = question.prompt.split("___").length - 1;
+      expect(blanks).toBeGreaterThan(0);
+      for (const a of question.answers) expect(a.split("/")).toHaveLength(blanks);
+    }
     if (question.options) expect(new Set(question.options).size).toBe(4);
     expect(Object.keys(question).every((k) => ALLOWED_FIELDS.includes(k))).toBe(true);
     expect(question.answers.length).toBeGreaterThan(0);

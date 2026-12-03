@@ -36,6 +36,7 @@ export const TOPICS: Topic[] = [
   { id: "grammar_conjunctions", label: "Liên từ" },
   { id: "grammar_prepositions", label: "Giới từ" },
   { id: "grammar_phrasal", label: "Cụm động từ" },
+  { id: "grammar_inversion", label: "Đảo ngữ & cấu trúc nâng cao" },
 ];
 
 export const topicLabel = (id: string) => TOPICS.find((t) => t.id === id)?.label ?? id;

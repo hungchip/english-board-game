@@ -7,14 +7,19 @@ export type QuestionType =
   | "fill_blank"
   | "reorder"
   | "listening"
-  | "picture";
+  | "picture"
+  /** Viết lại câu / ghép câu: tự gõ, người chơi xác nhận. */
+  | "rewrite";
 
 export interface Question {
   id: string;
   type: QuestionType;
   level: Level;
   topic: string;
-  /** Đề bài. Với fill_blank chứa "___" ở chỗ cần điền. */
+  /**
+   * Đề bài. Với fill_blank chứa "___" ở chỗ cần điền; nhiều chỗ trống thì đáp án
+   * ghi lần lượt, cách nhau bởi " / " (vd "drinks / is drinking").
+   */
   prompt: string;
   /** Các đáp án được chấp nhận (hoặc đáp án tham khảo với dạng người chơi tự xác nhận). */
   answers: string[];
@@ -39,6 +44,8 @@ export interface GameSettings {
   timerEnabled: boolean;
   /** Rỗng = "Ngẫu nhiên" (mọi chủ đề). */
   topics: string[];
+  /** Rỗng = tất cả trình độ. */
+  levels: Level[];
   soundOn: boolean;
 }
 
@@ -95,8 +102,11 @@ export interface GameState {
   startedAt: number;
   finishedAt: number | null;
   lastRoll: number[] | null;
-  /** Ô đặc biệt quân vừa dừng ở lượt vừa kết thúc; applied = false khi ⏩ bị bỏ qua vì vượt đích. */
-  lastEffect: { cell: SpecialCell; applied: boolean } | null;
+  /**
+   * Ô đặc biệt quân vừa dừng ở lượt vừa kết thúc: at = vị trí ô đó (trước khi ⏩/⏪ đẩy đi);
+   * applied = false khi ⏩ bị bỏ qua vì vượt đích.
+   */
+  lastEffect: { cell: SpecialCell; at: number; applied: boolean } | null;
   /** Mới nhất ở đầu. */
   log: string[];
 }

@@ -15,18 +15,27 @@ function distanceToBand(level: Level, band: Level[]): number {
   return Math.min(...band.map((l) => Math.abs(LEVELS.indexOf(l) - index)));
 }
 
+/** Câu thuộc các chủ đề và trình độ đã chọn (mảng rỗng = không lọc theo tiêu chí đó). */
+export function filterQuestions(bank: Question[], topics: string[], levels: Level[]): Question[] {
+  return bank.filter(
+    (q) => (!topics.length || topics.includes(q.topic)) && (!levels.length || levels.includes(q.level)),
+  );
+}
+
 /**
- * Rút ngẫu nhiên 1 câu trong các chủ đề đã chọn (rỗng = mọi chủ đề), không lặp lại
- * cho tới khi dùng hết; ưu tiên đúng trình độ, thiếu thì lấy trình độ gần nhất.
+ * Rút ngẫu nhiên 1 câu trong các chủ đề + trình độ đã chọn, không lặp lại cho tới khi
+ * dùng hết; ưu tiên đúng khoảng trình độ của chuỗi đôi, thiếu thì lấy trình độ gần nhất.
  */
 export function pickQuestion(
   bank: Question[],
-  options: { topics: string[]; used: string[]; band: Level[] },
+  options: { topics: string[]; levels?: Level[]; used: string[]; band: Level[] },
   rng: Rng,
 ): { question: Question; used: string[] } {
   if (bank.length === 0) throw new Error("Ngân hàng câu hỏi đang trống");
 
-  let candidates = options.topics.length ? bank.filter((q) => options.topics.includes(q.topic)) : bank;
+  // Tổ hợp không có câu nào (màn tạo ván đã chặn) thì nới dần: bỏ lọc trình độ, rồi bỏ lọc chủ đề.
+  let candidates = filterQuestions(bank, options.topics, options.levels ?? []);
+  if (candidates.length === 0) candidates = filterQuestions(bank, options.topics, []);
   if (candidates.length === 0) candidates = bank;
 
   let used = options.used;

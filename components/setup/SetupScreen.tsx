@@ -6,6 +6,7 @@ import {
   ANSWER_TIME_LIMIT,
   DEFAULT_BOARD_SIZE,
   DEFAULT_PLAYERS,
+  LEVELS,
   MAX_BOARD_SIZE,
   MAX_NAME_LENGTH,
   MAX_PLAYERS,
@@ -14,12 +15,13 @@ import {
   PLAYER_COLORS,
 } from "@/lib/game/constants";
 import { startGame } from "@/lib/game/engine";
+import { filterQuestions } from "@/lib/game/questions";
 import {
   firstFreeColor,
   isValidSetup,
   validatePlayers,
 } from "@/lib/game/setup";
-import type { GameSettings, PlayerDraft } from "@/lib/game/types";
+import type { GameSettings, Level, PlayerDraft } from "@/lib/game/types";
 import { setCurrentGame } from "@/lib/gameStore";
 import { loadSetup, saveSetup } from "@/lib/storage";
 import {
@@ -56,6 +58,7 @@ const DEFAULT_SETTINGS: GameSettings = {
   wrongMode: "stay",
   timerEnabled: true,
   topics: [],
+  levels: [],
   soundOn: true,
 };
 
@@ -86,17 +89,21 @@ export default function SetupScreen() {
     ).map((p, key) => ({ ...p, key })),
   );
   const [nextKey, setNextKey] = useState(MAX_PLAYERS);
-  // Chỉ lấy các khoá đang dùng; bỏ chủ đề không còn tồn tại.
+  // Chỉ lấy các khoá đang dùng; bỏ chủ đề / trình độ không còn tồn tại.
   const [settings, setSettings] = useState<GameSettings>(() => {
     const saved: Partial<GameSettings> = initial?.settings ?? {};
-    const { boardSize, wrongMode, timerEnabled, topics, soundOn } = {
+    const { boardSize, wrongMode, timerEnabled, topics, levels, soundOn } = {
       ...DEFAULT_SETTINGS,
       ...saved,
     };
-    const known = (topics ?? []).filter((id) =>
-      TOPICS.some((t) => t.id === id),
-    );
-    return { boardSize, wrongMode, timerEnabled, topics: known, soundOn };
+    return {
+      boardSize,
+      wrongMode,
+      timerEnabled,
+      topics: (topics ?? []).filter((id) => TOPICS.some((t) => t.id === id)),
+      levels: (levels ?? []).filter((l) => LEVELS.includes(l)),
+      soundOn,
+    };
   });
   const [submitted, setSubmitted] = useState(false);
 
@@ -121,9 +128,23 @@ export default function SetupScreen() {
     patchSettings({ topics });
   }
 
+  function toggleLevel(level: Level) {
+    const levels = settings.levels.includes(level)
+      ? settings.levels.filter((l) => l !== level)
+      : [...settings.levels, level];
+    patchSettings({ levels });
+  }
+
+  // Số câu khớp cả chủ đề lẫn trình độ đang chọn.
+  const matching = filterQuestions(
+    QUESTIONS,
+    settings.topics,
+    settings.levels,
+  ).length;
+
   function start() {
     setSubmitted(true);
-    if (!isValidSetup(rows)) return;
+    if (!isValidSetup(rows) || matching === 0) return;
     const players = rows.map(({ name, color }) => ({
       name: name.trim(),
       color,
@@ -295,6 +316,39 @@ export default function SetupScreen() {
 
             <div>
               <Typography.Text strong className="mb-2 block">
+                Trình độ
+              </Typography.Text>
+              <Flex wrap gap={8}>
+                <Tag.CheckableTag
+                  checked={settings.levels.length === 0}
+                  onChange={() => patchSettings({ levels: [] })}
+                  style={topicTagStyle(settings.levels.length === 0)}
+                >
+                  🎲 Tất cả
+                </Tag.CheckableTag>
+                {LEVELS.map((level) => (
+                  <Tag.CheckableTag
+                    key={level}
+                    checked={settings.levels.includes(level)}
+                    onChange={() => toggleLevel(level)}
+                    style={topicTagStyle(settings.levels.includes(level))}
+                  >
+                    {level}{" "}
+                    <span className="opacity-60">
+                      (
+                      {
+                        filterQuestions(QUESTIONS, settings.topics, [level])
+                          .length
+                      }
+                      )
+                    </span>
+                  </Tag.CheckableTag>
+                ))}
+              </Flex>
+            </div>
+
+            <div>
+              <Typography.Text strong className="mb-2 block">
                 Chủ đề
               </Typography.Text>
               <Flex wrap gap={8}>
@@ -323,15 +377,34 @@ export default function SetupScreen() {
                       style={topicTagStyle(settings.topics.includes(topic.id))}
                     >
                       {topic.label}{" "}
-                      <span className="opacity-60">({count})</span>
+                      <span className="opacity-60">
+                        (
+                        {
+                          filterQuestions(QUESTIONS, [topic.id], settings.levels)
+                            .length
+                        }
+                        )
+                      </span>
                     </Tag.CheckableTag>
                   );
                 })}
               </Flex>
               <Typography.Text type="secondary" className="mt-2 block text-sm">
-                Số trong ngoặc là số câu hỏi hiện có. Chủ đề chưa có câu hỏi thì
-                chưa chọn được.
+                Số trong ngoặc là số câu hỏi khớp với lựa chọn còn lại. Chủ đề
+                chưa có câu hỏi thì chưa chọn được.
               </Typography.Text>
+              {matching > 0 ? (
+                <Typography.Text className="mt-2 block">
+                  Ván này sẽ rút từ <b>{matching}</b> câu hỏi phù hợp.
+                </Typography.Text>
+              ) : (
+                <Alert
+                  className="!mt-2"
+                  type="error"
+                  showIcon
+                  message="Không có câu hỏi nào khớp với chủ đề và trình độ đã chọn."
+                />
+              )}
             </div>
           </Flex>
         </Card>

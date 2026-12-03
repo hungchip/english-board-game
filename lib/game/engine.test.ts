@@ -7,6 +7,7 @@ const settings: GameSettings = {
   wrongMode: "stay",
   timerEnabled: true,
   topics: [],
+  levels: [],
   soundOn: false,
 };
 
@@ -197,6 +198,15 @@ describe("chuỗi đôi và trình độ", () => {
   });
 });
 
+describe("chọn trình độ", () => {
+  it("chỉ rút câu trong các trình độ đã chọn, kể cả khi ra đôi", () => {
+    const state = { ...newGame({ levels: ["A1", "A2"] }) };
+    expect(["A1", "A2"]).toContain(levelAsked(roll(state, [3, 3], bank, zero, 0)));
+    const hard = patchCurrent(newGame({ levels: ["C2"] }), { doubleStreak: 0 });
+    expect(levelAsked(roll(hard, [1, 2], bank, zero, 0))).toBe("C2");
+  });
+});
+
 describe("ô đặc biệt", () => {
   function onCell(
     kind: GameState["specialCells"][number],
@@ -214,6 +224,15 @@ describe("ô đặc biệt", () => {
 
   it("⏪ lùi 2 ô", () => {
     expect(playTurn(onCell("back"), [3, 4], true).players[0].position).toBe(5);
+  });
+
+  it("ghi lại ô dừng chân để quân đi tới ô đặc biệt trước rồi mới tiến/lùi", () => {
+    const back = playTurn(onCell("back"), [3, 4], true);
+    expect(back.lastEffect).toEqual({ cell: "back", at: 7, applied: true });
+    expect(back.players[0].position).toBe(5);
+    const fwd = playTurn(onCell("forward"), [3, 4], true);
+    expect(fwd.lastEffect).toEqual({ cell: "forward", at: 7, applied: true });
+    expect(fwd.players[0].position).toBe(9);
   });
 
   it("⛔ mất lượt kế tiếp, bộ đếm chuỗi giữ nguyên", () => {
@@ -253,13 +272,13 @@ describe("ô đặc biệt", () => {
     const state = { ...patchCurrent(newGame(), { position: 25 }), specialCells: { 28: "forward" as const } };
     const next = playTurn(state, [3], true);
     expect(next.phase.kind).toBe("finished");
-    expect(next.lastEffect).toEqual({ cell: "forward", applied: true });
+    expect(next.lastEffect).toEqual({ cell: "forward", at: 28, applied: true });
   });
 
   it("ghi lại ô đặc biệt vừa kích hoạt để hiện popup", () => {
-    expect(playTurn(onCell("skip"), [3, 4], true).lastEffect).toEqual({ cell: "skip", applied: true });
+    expect(playTurn(onCell("skip"), [3, 4], true).lastEffect).toEqual({ cell: "skip", at: 7, applied: true });
     expect(playTurn(onCell("skip"), [1, 2], true).lastEffect).toBeNull();
     const ignored = { ...patchCurrent(newGame(), { position: 25 }), specialCells: { 29: "forward" as const } };
-    expect(playTurn(ignored, [4], true).lastEffect).toEqual({ cell: "forward", applied: false });
+    expect(playTurn(ignored, [4], true).lastEffect).toEqual({ cell: "forward", at: 29, applied: false });
   });
 });

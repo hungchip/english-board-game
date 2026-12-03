@@ -71,22 +71,33 @@ export default function PlayScreen() {
   return <Game key={game.id} game={game} />;
 }
 
-/** Quân cờ đi từng ô một tới vị trí thật. */
-function useAnimatedPositions(players: Player[], soundOn: boolean) {
+/** Điểm dừng tạm của một quân (ô ⏩/⏪) trước khi đi tiếp tới vị trí thật. */
+interface Waypoint {
+  playerId: string;
+  at: number;
+}
+
+/**
+ * Quân cờ đi từng ô một tới vị trí thật. Có waypoint thì đi tới ô đó trước và dừng lại
+ * (moving = false) để hiện popup ô đặc biệt; bỏ waypoint thì đi tiếp tới vị trí thật.
+ */
+function useAnimatedPositions(players: Player[], soundOn: boolean, waypoint: Waypoint | null) {
   const [shown, setShown] = useState<Record<string, number>>(() =>
     Object.fromEntries(players.map((p) => [p.id, p.position])),
   );
+  const target = (p: Player) => (waypoint?.playerId === p.id ? waypoint.at : p.position);
+  const pending = players.find((p) => shown[p.id] !== target(p));
+  const pendingId = pending?.id;
+  const pendingTarget = pending ? target(pending) : 0;
   useEffect(() => {
-    const pending = players.find((p) => shown[p.id] !== p.position);
-    if (!pending) return;
+    if (!pendingId) return;
     const timer = setTimeout(() => {
-      setShown((s) => ({ ...s, [pending.id]: s[pending.id] + Math.sign(pending.position - s[pending.id]) }));
+      setShown((s) => ({ ...s, [pendingId]: s[pendingId] + Math.sign(pendingTarget - s[pendingId]) }));
       playSound("step", soundOn);
     }, STEP_MS);
     return () => clearTimeout(timer);
-  }, [players, shown, soundOn]);
-  const moving = players.some((p) => shown[p.id] !== p.position);
-  return { shown, moving };
+  }, [pendingId, pendingTarget, shown, soundOn]);
+  return { shown, moving: Boolean(pending) };
 }
 
 /** Lượt sắp tới; seq tăng mỗi lần đổi lượt để thông báo chỉ hiện một lần. */
@@ -125,7 +136,9 @@ function Game({ game }: { game: GameState }) {
   const chimedTurn = useRef(0);
   const [rolling, setRolling] = useState<number[] | null>(null);
   const rollTimer = useRef<ReturnType<typeof setInterval>>(undefined);
-  const { shown, moving } = useAnimatedPositions(game.players, game.settings.soundOn);
+  // Quân dừng ở ô ⏩/⏪ trước, đóng popup ô đặc biệt rồi mới đi tiếp 2 ô.
+  const [waypoint, setWaypoint] = useState<Waypoint | null>(null);
+  const { shown, moving } = useAnimatedPositions(game.players, game.settings.soundOn, waypoint);
 
   // Rời trang giữa lúc đang tung thì huỷ lượt tung, khi quay lại bấm tung lại được.
   // Thông báo nằm ngoài trang (góc màn hình) nên cũng đóng luôn khi rời trang.
@@ -162,7 +175,6 @@ function Game({ game }: { game: GameState }) {
       const next = roll(game, rollDice(diceCount, Math.random), QUESTIONS, Math.random, Date.now());
       const streak = next.players[next.current].doubleStreak;
       if (next.phase.kind === "question" && streak > 0) {
-        sound("special");
         setNotices([{ kind: "streak", playerId: player.id, streak }]);
       }
       setGame(next);
@@ -173,6 +185,7 @@ function Game({ game }: { game: GameState }) {
     const [closing, ...rest] = notices;
     // Câu hỏi bắt đầu tính giờ khi popup chuỗi đôi đóng lại.
     if (closing?.kind === "streak") setGame(restartQuestionTimer(game, Date.now()));
+    if (closing?.kind === "effect") setWaypoint(null);
     setNotices(rest);
   }
 
@@ -185,8 +198,9 @@ function Game({ game }: { game: GameState }) {
     const next = continueTurn(game, now());
     const queue: Notice[] = [];
     if (next.lastEffect) {
-      sound("special");
-      queue.push({ kind: "effect", playerId: player.id, ...next.lastEffect });
+      const { cell, at, applied } = next.lastEffect;
+      queue.push({ kind: "effect", playerId: player.id, cell, applied });
+      if (applied && (cell === "forward" || cell === "back")) setWaypoint({ playerId: player.id, at });
     }
     if (next.phase.kind === "finished") sound("win");
     else nextTurn(game, next);
@@ -214,8 +228,16 @@ function Game({ game }: { game: GameState }) {
   const calm = !moving && notices.length === 0;
   const canAct = calm && !rolling && phase.kind === "awaitRoll";
 
-  // Báo "Đến lượt…" ở góc trên bên phải (kèm chuông) khi quân đã đi xong và không còn popup nào.
   const soundOn = settings.soundOn;
+  // Tiếng "ô đặc biệt" phát đúng lúc popup ô đặc biệt / chuỗi đôi hiện ra (quân đã tới ô).
+  const soundedNotice = useRef<Notice | null>(null);
+  useEffect(() => {
+    if (!notice || soundedNotice.current === notice) return;
+    soundedNotice.current = notice;
+    playSound("special", soundOn);
+  }, [notice, soundOn]);
+
+  // Báo "Đến lượt…" ở góc trên bên phải (kèm chuông) khi quân đã đi xong và không còn popup nào.
   useEffect(() => {
     if (!calm || !turn || shownTurn.current === turn.seq) return;
     shownTurn.current = turn.seq;

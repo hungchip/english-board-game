@@ -77,7 +77,12 @@ export function roll(
   const streak = isDouble(dice) ? player.doubleStreak + 1 : 0;
   const { question, used } = pickQuestion(
     bank,
-    { topics: state.settings.topics, used: state.usedQuestionIds, band: levelBand(streak) },
+    {
+      topics: state.settings.topics,
+      levels: state.settings.levels,
+      used: state.usedQuestionIds,
+      band: levelBand(streak),
+    },
     rng,
   );
   return {
@@ -154,7 +159,7 @@ export function continueTurn(state: GameState, now: number): GameState {
   const special = position !== player.position ? state.specialCells[position] : undefined;
   if (special && position !== size) {
     const info = SPECIAL_INFO[special];
-    lastEffect = { cell: special, applied: true };
+    lastEffect = { cell: special, at: position, applied: true };
     switch (special) {
       case "forward":
         if (position + SPECIAL_STEPS <= size) {

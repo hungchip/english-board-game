@@ -42,6 +42,10 @@ Giao diện tiếng Việt, nội dung bài tập tiếng Anh.
 | Trả lời sai | Đứng yên / Lùi theo số bước (không lùi quá START) | Đứng yên |
 | Giới hạn thời gian | Bật/tắt, 60 giây; 10 giây cuối kêu tíc tắc mỗi giây; hết giờ = sai | Bật |
 | Âm thanh | Bật/tắt (đổi được cả khi đang chơi) | Bật |
+| Trình độ | "Tất cả" hoặc chọn 1 / nhiều trong A1–C2 | Tất cả |
+
+**Trình độ:** chỉ rút câu trong các trình độ đã chọn. Luật độ khó theo chuỗi đôi (mục 6) vẫn áp dụng trong phạm vi đó: khoảng trình độ cần rút không có trong lựa chọn thì lấy trình độ đã chọn gần nhất. Màn tạo ván hiện số câu khớp với cả chủ đề lẫn trình độ; tổ hợp không có câu nào thì báo lỗi và không cho bắt đầu.
+
 
 **Chủ đề:** một danh sách chung (giao tiếp lẫn ngữ pháp), không chia nhóm theo tài liệu nguồn.
 - "Ngẫu nhiên" (mặc định) → rút từ mọi chủ đề.
@@ -160,6 +164,9 @@ Mỗi người chơi có một bộ đếm chuỗi đôi, tính qua **các lư�
 | 5 | Sắp xếp từ thành câu | Máy tự chấm |
 | 6 | Nghe rồi chọn / gõ | Có lựa chọn: máy chấm. Tự gõ: người chơi xác nhận |
 | 7 | Nhìn hình đoán từ | Người chơi xác nhận |
+| 8 | Viết lại câu / ghép câu | Người chơi xác nhận |
+
+- Điền từ có thể có nhiều chỗ trống: người chơi gõ các đáp án theo thứ tự, cách nhau bởi dấu `/`.
 
 - **Người chơi xác nhận**: sau khi nộp, hiện câu trả lời cạnh đáp án tham khảo, rồi bấm "Đúng" hoặc "Sai".
 - Dạng nghe dùng giọng đọc có sẵn của trình duyệt (Web Speech API), có nút nghe lại.
@@ -170,7 +177,8 @@ Mỗi người chơi có một bộ đếm chuỗi đôi, tính qua **các lư�
 - Rút ngẫu nhiên theo trình độ (mục 6) và chủ đề đã chọn, **không lặp lại** trong một ván cho tới khi dùng hết câu phù hợp.
 - Không có câu đúng trình độ → lấy câu ở trình độ gần nhất.
 - **Thứ tự đáp án trắc nghiệm và các từ của bài sắp xếp được xáo ngẫu nhiên mỗi lần câu hỏi hiện ra**, để người chơi không nhớ vị trí.
-- Ngân hàng câu hỏi: một file `data/questions.json` (601 câu). Chưa làm trang quản trị câu hỏi.
+- Ngân hàng câu hỏi: một file `data/questions.json` (977 câu). Chưa làm trang quản trị câu hỏi.
+  - `q-602` … `q-977`: nhập từ `docs/questions/De luyen Tieng Anh A1-C2.xlsx` (380 câu, bỏ 4 câu trùng đề với câu đã có). Ánh xạ dạng bài: Chọn đáp án / Chọn từ khác loại / Tìm lỗi sai → trắc nghiệm; Điền từ / Chia động từ → điền từ; Viết lại câu / Ghép câu → viết lại câu. Giữ nguyên level, chủ đề, đáp án và giải thích trong file.
   - Tài liệu đưa vào `docs/questions/` chỉ là **nguồn tham khảo để soạn câu hỏi**. Câu hỏi không lưu và không hiển thị nguồn tài liệu.
   - Câu hỏi được **tự soạn** theo từng điểm ngữ pháp của tài liệu (khoảng 4 câu cho mỗi điểm), dùng tên riêng/địa danh/bối cảnh Việt Nam; không chép nguyên văn hay sửa nhẹ bài tập gốc vì tài liệu có bản quyền. File PDF nằm trong `.gitignore`.
 
@@ -225,6 +233,7 @@ Mỗi người chơi có một bộ đếm chuỗi đôi, tính qua **các lư�
 | `reorder` | `words`: từ đã xáo, `answers`: câu đúng |
 | `listening` | `audioText`: câu cho trình duyệt đọc; có `options` → máy chấm, không có → người chơi xác nhận |
 | `picture` | `image`: emoji, `answers` |
+| `rewrite` | `answers`: câu tham khảo (người chơi xác nhận) |
 
 ---
 

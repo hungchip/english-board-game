@@ -6,6 +6,8 @@ export function normalizeAnswer(text: string): string {
     .toLowerCase()
     .replace(/[’‘`]/g, "'")
     .replace(/\s+/g, " ")
+    // Câu nhiều chỗ trống: "drinks/is drinking" = "drinks / is drinking".
+    .replace(/\s*\/\s*/g, " / ")
     .trim()
     .replace(/[.!?,;:]+$/, "")
     .trim();
