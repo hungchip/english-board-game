@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Tài liệu tham khảo có bản quyền (sách PDF…), không đưa lên git
+docs/questions/*.pdf
